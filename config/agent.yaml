@@ -1,0 +1,149 @@
+# Everything architectural lives here. Changing a model, a voice, or the persona name must
+# never require a code change. Credentials are read from the environment, not from this file.
+
+agent:
+  name: Meher
+  organization: Lumen Finance
+  timezone: Asia/Kolkata
+  # borrower_preference opens the call in the language on the borrower's record.
+  greeting_language: borrower_preference
+
+stt:
+  provider: deepgram
+  # "hi" rather than "multi". Measured against matched audio, the Hindi model transcribes
+  # English sentences identically to the multilingual one and handles English digits inside
+  # Hindi sentences just as well, but it is clearly better on Hindi digits: multi returned
+  # 771 for "सात सात आठ एक" and leaked a Telugu character, while hi returned 7781 exactly.
+  # Since verification turns are the ones that must not be misheard, hi wins.
+  model: nova-3
+  language: hi
+  interim_results: true
+  # Only applies to the multilingual model; ignored for a single-language one.
+  language_hints: [en, hi]
+  # Spoken numbers come back as digits, which is what the last-four check compares.
+  numerals: true
+  # Short confirmations are answers in this call, not filler, so they must not be dropped.
+  keyterms:
+    - haan
+    - haan ji
+    - ji
+    - ji haan
+    - nahi
+    - ji nahi
+    - theek hai
+    - bilkul
+    - galat number
+
+llm:
+  provider: smallest
+  model: electron
+  base_url: https://api.smallest.ai/waves/v1
+  # Low enough to keep the reminder facts stable, high enough to not sound scripted.
+  temperature: 0.1
+
+tts:
+  provider: smallestai
+  # model: lightning_v3.1_pro
+  # voice: meher
+  model: lightning_v3.1
+  voice: sana
+  # "auto" enables mid-sentence language switching. A fixed code disables it.
+  language: auto
+  # Below 1.0 on purpose: at 1.0 the agent sounded rushed, and rushed speech also slurs
+  # Hindi words. Lower it further if it still feels fast.
+  speed: 1
+  # Lightning renders natively at 44100. 24000 moves fewer bytes per frame; this is a
+  # measure-then-decide knob, not a guess.
+  sample_rate: 24000
+  # Off on purpose. With continuations the provider cuts a line at what it decides is a
+  # natural sentence boundary and sends the rest after a WebSocket round trip, which is
+  # heard as a gap mid-sentence — "आखिरी चार digits ⟨gap⟩ बता दीजिए".
+  use_continuations: false
+  # Audio ramps up from idle and loses the first few samples. Padding each segment with
+  # real silence means the lost part is silence rather than the first word.
+  lead_silence_s: 0.4
+
+vad:
+  # Short enough that a one-syllable "haan" registers as speech at all.
+  min_speech_duration: 0.1
+  min_silence_duration: 0.25
+
+# When the borrower may cut the agent off. These are LiveKit's own defaults, written out
+# rather than inherited, so the behaviour is visible and tunable.
+interruption:
+  # false makes the agent impossible to interrupt. Wrong for a reminder call.
+  enabled: true
+  # vad interrupts on any speech longer than min_duration. adaptive classifies each overlap
+  # with a remote model. auto resolves to adaptive in console and dev mode.
+  #
+  # Pinned to vad because adaptive made the agent uninterruptible. With a detector present,
+  # LiveKit switches VAD-based interruption *off* once the backchannel boundary expires —
+  # one second into each agent turn, and not configurable from here. After that only the
+  # classifier can interrupt, and its verdict is a round trip to agent-gateway.livekit.cloud
+  # with a 0.7 s timeout. Miss that window from India and nothing stops the agent, however
+  # long or loud the borrower speaks.
+  #   livekit/agents/voice/agent_activity.py:5974  _disable_vad_interruption_soon
+  mode: vad
+  # LiveKit's default. Long enough to ignore a cough, short enough for a real reply.
+  min_duration: 0.5
+  # 0 disables the word-count check. Raise it if short acknowledgements keep cutting the
+  # agent off, but note that in this call "haan" is an answer, not an acknowledgement.
+  min_words: 0
+  # Silence after a detected interruption before it is treated as false, and whether the
+  # interrupted sentence then resumes.
+  false_interruption_timeout: 2.0
+  resume_false_interruption: true
+  discard_audio_if_uninterruptible: true
+
+turn_detection:
+  # dynamic adapts the wait within the bounds below from the pause statistics of the call
+  # in progress, so a borrower who speaks in deliberate chunks gets more room and a brisk
+  # one gets answered sooner. fixed always uses max_delay as the ceiling.
+  mode: dynamic
+  # Raise min_delay if the agent cuts in early.
+  min_delay: 0.3
+  # Ceiling on how long the agent waits before deciding a turn is over. LiveKit's default
+  # with the multimodal detector is 2.5s, which left a one-word "haan" unanswered long
+  # enough that the borrower gave up and spoke again. Measured endpointing median was 647ms
+  # at a 1.5s ceiling, so 0.6 forces about half of turns to commit sooner. Raise it if the
+  # agent starts cutting people off mid-thought.
+  max_delay: 0.6
+  # A breath between consecutive agent utterances, so a tool reply does not run straight
+  # into the previous sentence.
+  min_consecutive_speech_delay: 0.3
+
+# What to do when the borrower goes quiet. A silent borrower produces no turn, so without
+# this the agent waits indefinitely.
+silence:
+  enabled: true
+  # Measured from the moment the agent stops speaking.
+  timeout_s: 10.0
+  # Consecutive silences before the call ends. At 2 the agent checks in once and only ends
+  # the call if that check-in also goes unanswered. Any real turn resets the count.
+  max_silences: 2
+
+# Asking the model what a turn meant, on the greeting and verification turns only.
+# Our phrase lists and digit parser run first and cost nothing; this is consulted when they
+# come back empty or contradictory — a whole number said in Hindi ("सात हज़ार सात सौ
+# इक्यासी"), or a sentence that both denies identity and names the speaker. Costs one extra
+# round trip on those turns, and nothing on any other turn.
+comprehension:
+  enabled: true
+  timeout_s: 1.5
+
+verification:
+  method: last4_registered_number
+  max_attempts: 2
+
+tools:
+  # Non-zero on purpose: it keeps the filler-before-tool path honest during development.
+  # Set to 0 for a clean demo recording.
+  simulated_latency_ms: 900
+  # Raise temporarily to exercise tool-failure recovery.
+  failure_rate: 0.0
+
+runtime:
+  # console talks to the local microphone; room serves a browser client.
+  mode: console
+  borrowers_path: data/borrowers.json
+  outcomes_path: out/outcomes.jsonl

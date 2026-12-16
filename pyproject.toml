@@ -1,0 +1,57 @@
+[project]
+name = "emi-agent"
+version = "0.1.0"
+description = "Outbound EMI reminder voice agent for Lumen Finance"
+requires-python = ">=3.12"
+dependencies = [
+    "livekit-agents[deepgram,openai,silero,smallestai]>=1.8.12",
+    "pydantic>=2.14.4",
+    "python-dotenv>=1.2.4",
+    "pyyaml>=6.0.4",
+    "truststore>=0.10.5",
+]
+
+[project.scripts]
+emi-agent = "emi_agent.agent:main"
+emi-evals = "emi_agent.evals.suite:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "ruff>=0.17.7",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.8,<0.13.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 96
+target-version = "py312"
+# Ruff formats Python snippets inside markdown. Spec and steering documents are prose, not
+# source, and reformatting their code blocks mangles the tables and comments around them.
+extend-exclude = [".kiro"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle
+    "F",    # pyflakes
+    "I",    # import sorting
+    "UP",   # pyupgrade
+    "B",    # bugbear
+    "SIM",  # simplify
+    "RUF",  # ruff-specific
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Prompt text is long prose; wrapping it to fit the limit hurts readability of the prompt
+# far more than the long lines hurt readability of the code.
+"src/emi_agent/prompt.py" = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+# The tools are async, so async tests run without per-test decoration.
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

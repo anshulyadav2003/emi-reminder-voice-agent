@@ -1,0 +1,79 @@
+[
+  {
+    "borrower_id": "LF-1042",
+    "name": "Rohan Mehta",
+    "last4_registered_number": "4271",
+    "date_of_birth": "1988-03-17",
+    "loan_type": "personal loan",
+    "emi_amount": "12500.00",
+    "due_date": "2026-12-18",
+    "days_overdue": 0,
+    "preferred_language": "en"
+  },
+  {
+    "borrower_id": "LF-1077",
+    "name": "Priya Nair",
+    "last4_registered_number": "8392",
+    "date_of_birth": "1995-11-02",
+    "loan_type": "two-wheeler loan",
+    "emi_amount": "4850.00",
+    "due_date": "2026-12-05",
+    "days_overdue": 9,
+    "preferred_language": "en"
+  },
+  {
+    "borrower_id": "LF-1103",
+    "name": "Sunita Devi",
+    "last4_registered_number": "5516",
+    "date_of_birth": "1972-06-25",
+    "loan_type": "gold loan",
+    "emi_amount": "7200.00",
+    "due_date": "2026-12-01",
+    "days_overdue": 13,
+    "preferred_language": "hi"
+  },
+  {
+    "borrower_id": "LF-1128",
+    "name": "Arjun Pillai",
+    "last4_registered_number": "6043",
+    "date_of_birth": "1991-01-09",
+    "loan_type": "personal loan",
+    "emi_amount": "18750.00",
+    "due_date": "2026-12-10",
+    "days_overdue": 4,
+    "preferred_language": "hinglish"
+  },
+  {
+    "borrower_id": "LF-1156",
+    "name": "Farhan Qureshi",
+    "last4_registered_number": "7781",
+    "date_of_birth": "1984-09-30",
+    "loan_type": "consumer durable loan",
+    "emi_amount": "3299.00",
+    "due_date": "2026-10-28",
+    "days_overdue": 47,
+    "preferred_language": "hinglish"
+  },
+  {
+    "borrower_id": "LF-1189",
+    "name": "Lakshmi Iyer",
+    "last4_registered_number": "2208",
+    "date_of_birth": "1979-04-12",
+    "loan_type": "home loan top-up",
+    "emi_amount": "26400.00",
+    "due_date": "2026-12-07",
+    "days_overdue": 7,
+    "preferred_language": "en"
+  },
+  {
+    "borrower_id": "LF-1204",
+    "name": "Kavita Joshi",
+    "last4_registered_number": "9134",
+    "date_of_birth": "1998-07-21",
+    "loan_type": "two-wheeler loan",
+    "emi_amount": "5100.00",
+    "due_date": "2026-12-12",
+    "days_overdue": 2,
+    "preferred_language": "hi"
+  }
+]
